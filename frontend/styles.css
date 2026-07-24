@@ -302,6 +302,28 @@ main { height: calc(100vh - 56px); }
   background: #fff;
 }
 
+.oral-select-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.oral-select-row select {
+    flex: 1;
+    min-width: 0;
+}
+
+#oralBioBtn {
+    flex: 0 0 auto;
+    min-width: 95px;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+#oralBioBody{
+    line-height:1.5;
+}
 /* Video container */
 .oral-video {
   margin-top: 16px;

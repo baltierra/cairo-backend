@@ -4,6 +4,7 @@ const API_BASE = window.API_BASE || `${window.location.origin}/api/v1`;
 
 // Cache for interviews
 let interviewsCache = [];
+let currentInterview = null;
 
 // Elements
 const elMap = document.getElementById("map");
@@ -57,6 +58,26 @@ const detailTitle = document.getElementById("detailTitle");
 const detailBody = document.getElementById("detailBody");
 document.querySelector("[data-close-detail]").addEventListener("click", () => {
   detailOverlay.classList.remove("visible");
+});
+
+// BIO Modal
+const oralBioBtn = document.getElementById("oralBioBtn");
+const oralBioOverlay = document.getElementById("oralBioOverlay");
+const oralBioTitle = document.getElementById("oralBioTitle");
+const oralBioBody = document.getElementById("oralBioBody");
+
+document
+    .querySelectorAll("[data-close-oral-bio]")
+    .forEach((btn) => {
+        btn.addEventListener("click", () => {
+            oralBioOverlay.classList.remove("visible");
+        });
+    });
+
+oralBioOverlay.addEventListener("click", (e) => {
+    if (e.target === oralBioOverlay) {
+        oralBioOverlay.classList.remove("visible");
+    }
 });
 
 // ---------- Guided tour state ----------
@@ -258,14 +279,34 @@ document.querySelectorAll("[data-close-feedback]").forEach((btn) => {
   });
 });
 
-// When an interviewee is selected, show their video
+if (oralBioBtn) { oralBioBtn.addEventListener("click", () => {
+    if (!currentInterview) return;
+    oralBioTitle.textContent =
+      currentInterview.interviewee_name;
+    oralBioBody.innerHTML =
+      formatRichText(
+        currentInterview.brief_description ??
+        "No biography is currently available."
+    );
+    oralBioOverlay.classList.add("visible");
+  });
+}
+
+// When an interviewee is selected, show their video and bio
 if (oralSelect) {
   oralSelect.addEventListener("change", () => {
     const selectedId = oralSelect.value;
-    const interview = interviewsCache.find(
+    currentInterview = interviewsCache.find(
       (iv) => String(iv.id) === selectedId
     );
-    renderOralVideo(interview);
+    oralBioBtn.disabled = !currentInterview;
+    if (currentInterview) {
+      const firstName = currentInterview.interviewee_name.trim().split(/\s+/)[0];
+      oralBioBtn.textContent = `ℹ About ${firstName}`;
+    } else {
+      oralBioBtn.textContent = "ℹ About";
+    }
+    renderOralVideo(currentInterview);
   });
 }
 

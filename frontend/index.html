@@ -127,14 +127,38 @@
 
       <div class="oral-controls">
         <label for="oralSelect">Interviewee</label>
+        <div class="oral-select-row">
         <select id="oralSelect">
-          <option value="">-- Choose an interviewee --</option>
+            <option value="">-- Choose an interviewee --</option>
         </select>
+        <button
+            id="oralBioBtn"
+            class="btn"
+            disabled>
+            ℹ About
+        </button>
+    </div>
       </div>
-
       <div class="oral-video mt" id="oralVideoContainer">
         <!-- Video iframe will be injected here when an interview is selected -->
       </div>
+    </div>
+  </div>
+  <!-- BIOGRAPHY Oral Archive Modal -->
+  <div id="oralBioOverlay" class="modal-overlay">
+    <div
+      class="modal modal-md"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="oralBioTitle">
+      <button
+        class="modal-close"
+        aria-label="Close"
+        data-close-oral-bio>
+        &times;
+      </button>
+      <h2 id="oralBioTitle"></h2>
+      <div id="oralBioBody"></div>
     </div>
   </div>
 
