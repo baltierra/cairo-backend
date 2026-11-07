@@ -121,6 +121,14 @@ class HistoricPlace(models.Model):
         blank=True,
         validators=[MaxLengthValidator(10000)]
     )
+    is_published = models.BooleanField(
+        default=True,
+        help_text=(
+            "Uncheck to hide this place from the public map/list while "
+            "you gather photos and text. It stays here and remains "
+            "fully editable."
+        ),
+    )
 
     date_added = models.DateTimeField(auto_now_add=True)
     date_modified = models.DateTimeField(auto_now=True)

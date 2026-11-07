@@ -147,7 +147,7 @@ class HistoricInterviewViewSet(BaseReadWrite):
 def places_geojson(request):
     """Lightweight GeoJSON for map pins (name & brief in tooltip)."""
     features = []
-    qs = HistoricPlace.objects.all().only(
+    qs = HistoricPlace.objects.filter(is_published=True).only(
         "id", "place_name", "brief", "latitude", "longitude"
     )
     for p in qs:
@@ -172,7 +172,7 @@ def _abs(request, url):
 
 def place_details(request, pk: int):
     """Rich detail for a place: fields, photos, events, persons."""
-    p = get_object_or_404(HistoricPlace, pk=pk)
+    p = get_object_or_404(HistoricPlace, pk=pk, is_published=True)
 
     photos = [
         {

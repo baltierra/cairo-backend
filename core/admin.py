@@ -50,11 +50,13 @@ class PhotoAdmin(admin.ModelAdmin):
 class HistoricPlaceAdmin(admin.ModelAdmin):
     list_display = ("id",
                     "place_name",
+		    "is_published",
                     "latitude",
                     "longitude",
                     "date_modified")
+    list_editable = ("is_published",)
+    list_filter = ("is_published", "date_start", "date_end")
     search_fields = ("place_name", "brief")
-    list_filter = ("date_start", "date_end")
     inlines = [PlacePhotoInline]  # attach up to 10 photos
 
 

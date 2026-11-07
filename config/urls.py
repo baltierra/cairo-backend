@@ -23,6 +23,7 @@ urlpatterns = [
         RedirectView.as_view(
             url="/static/index.html",
             permanent=False,
+            query_string=True,
         ),
         name="frontend-root",
     ),

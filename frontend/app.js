@@ -746,6 +746,26 @@ if (feedbackForm) {
   });
 }
 
+// ---------- QR code / deep link support ----------
+// Lets URLs like https://map.historicalcairo.com/?place=2 open that
+// place's modal directly (used by the physical QR code signs).
+(function handleDeepLink() {
+  const params = new URLSearchParams(window.location.search);
+  const placeParam = params.get("place");
+  if (!placeParam) return;
+
+  const placeId = Number(placeParam);
+  if (!Number.isInteger(placeId) || placeId <= 0) return;
+
+  // Skip the intro modal for a direct QR-code visit — go straight
+  // to the place they scanned.
+  if (introOverlay) {
+    introOverlay.classList.remove("visible");
+  }
+
+  openPlaceModal(placeId);
+})();
+
 // Small utilities
 function escapeHtml(s) {
   return (s ?? "").toString().replace(/[&<>"']/g, c => ({
