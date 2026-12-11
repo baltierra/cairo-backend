@@ -79,20 +79,18 @@ the hostname to port 8000 using the labels in the file. The app never publishes 
 On start the container applies migrations and collects static files. Update with
 `git pull && docker compose up -d --build`.
 
-**Backups.** The database runs in WAL mode, so do not copy the file while the app runs. Use SQLite's
-online-backup API, for example:
+**Backups.** The database runs in WAL mode, so never copy the file while the app runs.
+`scripts/backup.sh` makes a consistent copy with SQLite's online-backup API (inside the container),
+checks it with `PRAGMA integrity_check`, gzips it into `<data dir>/backups/db/` (14 days kept) and mirrors the
+photos into `<data dir>/backups/media/` (it never deletes from the mirror). Run it by hand or from cron:
 
 ```bash
-docker compose exec -T web python - <<'PY'
-import sqlite3
-src = sqlite3.connect("/data/db.sqlite3")
-dst = sqlite3.connect("/data/backup.sqlite3")
-src.backup(dst)
-dst.close(); src.close()
-PY
+./scripts/backup.sh
 ```
 
-Back up the photos folder (`<data dir>/media`) separately.
+To restore: stop the app (`docker compose stop`), gunzip a backup over `<data dir>/db/db.sqlite3`, delete any
+`db.sqlite3-wal` and `db.sqlite3-shm` next to it, `chown` it to UID 10001 and start the app again.
+Keep a copy of the backups somewhere other than the server's own disk.
 
 ## Content and data
 
