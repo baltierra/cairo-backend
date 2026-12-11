@@ -1,6 +1,0 @@
-map-dev.historicalcairo.com,
-map.historicalcairo.com {
-    encode gzip
-    reverse_proxy web:8000
-}
-

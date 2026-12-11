@@ -1,0 +1,23 @@
+# Keep secrets, data and local clutter out of the image
+.git
+.github
+.gitignore
+.env
+.env.*
+*.sqlite3
+*.sqlite3-*
+media/
+staticfiles/
+data/
+docs/
+tools/
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+.vscode/
+.idea/
+.DS_Store
+compose.yaml
+Dockerfile
+.dockerignore

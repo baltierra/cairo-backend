@@ -8,7 +8,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # --- env
 env = environ.Env(
     DEBUG=(bool, False),
-    SECRET_KEY=(str, "insecure-dev-key"),
     ALLOWED_HOSTS=(str, "127.0.0.1,localhost"),
     DB_PATH=(str, "db.sqlite3"),
     CORS_ALLOWED_ORIGINS=(str, ""),
@@ -78,7 +77,14 @@ DATABASES = {
         # If DB_PATH is absolute (e.g. /data/db.sqlite3 in Docker), Path
         # handling will honor that; if it's relative, it's BASE_DIR / DB_PATH.
         "NAME": str((BASE_DIR / env("DB_PATH")).resolve()),
-        "OPTIONS": {"timeout": 30},
+        "OPTIONS": {
+            "timeout": 30,
+            # WAL + immediate write transactions: fewer "database is locked"
+            # errors with several gunicorn workers. Back the file up with the
+            # SQLite online-backup API, never by copying it while the app runs.
+            "init_command": "PRAGMA journal_mode=WAL;",
+            "transaction_mode": "IMMEDIATE",
+        },
     }
 }
 
@@ -98,6 +104,15 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "America/Chicago"
 # Referrer policy (important for OSM tiles)
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+# --- Behind the reverse proxy (production only)
+# Traefik terminates HTTPS and sends X-Forwarded-Proto. Only the proxy can reach
+# the app container, so the header can be trusted when DEBUG is off. Without it
+# Django builds http:// photo URLs and CSRF checks fail on the HTTPS admin login.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 USE_I18N = True
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -1,0 +1,42 @@
+# Deployment for web-pets: https://cairo.baltierra.dev
+# Follows the web-pets playbook: no published ports, Traefik routes by label,
+# data lives in a bind mount, resource limits and log rotation set.
+# Needs a .env next to this file (copy .env.example; never commit .env).
+name: cairo
+
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      # APP_DATA_DIR (set in .env) is a host folder that holds two sub-folders:
+      #   db/     -> SQLite database
+      #   media/  -> uploaded photos
+      # Both must be owned by UID 10001 (the container user).
+      - ${APP_DATA_DIR:?set APP_DATA_DIR in .env}/db:/data
+      - ${APP_DATA_DIR}/media:/app/media
+    networks: [proxy]
+    deploy:
+      resources:
+        limits: {memory: 768m, cpus: "1.0"}
+    healthcheck:
+      # python:slim has no curl. The Host header must be in ALLOWED_HOSTS.
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/api/v1/health/', headers={'Host': 'cairo.baltierra.dev'}), timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.cairo.rule=Host(`cairo.baltierra.dev`)"
+      - "traefik.http.routers.cairo.entrypoints=websecure"
+      - "traefik.http.services.cairo.loadbalancer.server.port=8000"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  proxy:
+    external: true

@@ -1,15 +1,14 @@
-# Cairo backend+frontend: single-container image
-FROM python:3.12-slim
+# Cairo African American Heritage Trail: single-container image
+# (Django + DRF API and the static frontend, served by gunicorn + WhiteNoise)
+FROM python:3.12-slim-bookworm
 
-# Basic Python env
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     POETRY_VERSION=2.1.1
 
-# Work inside /app
 WORKDIR /app
 
-# System deps (for Pillow, building wheels, etc.)
+# System deps (Pillow, building wheels)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
@@ -18,40 +17,37 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libfreetype6-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Poetry
+# Poetry (only used at build time)
 RUN curl -sSL https://install.python-poetry.org | python3 - \
     && ln -s /root/.local/bin/poetry /usr/local/bin/poetry
 
-# Copy dependency files first for better cache use
+# Copy dependency files first for better cache use, then install runtime deps
+# into the system Python (no virtualenv inside the image; dev tools excluded)
 COPY pyproject.toml poetry.lock* /app/
-
-# Install Python deps into the system (no virtualenv inside the image)
 RUN poetry config virtualenvs.create false \
-    && poetry install --no-interaction --no-ansi --no-root
+    && poetry install --no-interaction --no-ansi --no-root --only main
 
 # Now copy the rest of the project
 COPY . /app
 
-# Environment defaults for Django
-# (settings.py already uses django-environ; these are fallbacks/structural)
+# Defaults. DB_PATH must stay under /data (the mounted volume); see docker-entrypoint.sh
 ENV DJANGO_SETTINGS_MODULE=config.settings \
     PYTHONPATH=/app \
     PORT=8000 \
-    # Where SQLite DB will live inside the container (we'll mount /data as a volume)
-    SQLITE_PATH=/data/db.sqlite3 \
-    # Where collectstatic will put files (we'll mount these as needed if we want)
+    DB_PATH=/data/db.sqlite3 \
     STATIC_ROOT=/app/staticfiles \
     MEDIA_ROOT=/app/media
 
-# Create runtime dirs (DB + media + static)
-RUN mkdir -p /data /app/media /app/staticfiles
+# Non-root runtime user. The UID is fixed so the host folders that are mounted
+# at /data and /app/media can be chowned to it (chown 10001:10001).
+RUN groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid 10001 --create-home app \
+    && mkdir -p /data /app/media /app/staticfiles \
+    && chown -R app:app /data /app/media /app/staticfiles
 
-# Expose Django/Gunicorn port
-EXPOSE 8000
-
-# Copy entrypoint script
 COPY docker-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-# Start via entrypoint
+USER app
+EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]
